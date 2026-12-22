@@ -2,6 +2,9 @@
 
 import worldData from "world-countries";
 import type { Country as WorldCountry } from "world-countries";
+import capitalCoordinates from "./capital-coordinates.json";
+
+const CITY_COORDS: Record<string, {lat:number;lng:number;source:string}> = capitalCoordinates;
 
 export type CapitalEntry = {
   countryCode: string;
@@ -151,9 +154,10 @@ const WORLD_CAPITALS: CapitalEntry[] = (worldData as WorldCountry[])
     languageName: pickLanguage(c),
   }));
 
-export const CAPITALS: CapitalEntry[] = [...WORLD_CAPITALS, ...UK_NATIONS_CAPITALS].sort((a, b) =>
-  a.capitalName.localeCompare(b.capitalName, "en")
-);
+export const CAPITALS: CapitalEntry[] = [...WORLD_CAPITALS, ...UK_NATIONS_CAPITALS].map(entry => {
+  const city = CITY_COORDS[entry.countryCode];
+  return city ? {...entry, lat:city.lat, lng:city.lng} : entry;
+}).sort((a,b)=>a.capitalName.localeCompare(b.capitalName,"en"));
 
 export const CAPITALS_BY_NAME: Record<string, CapitalEntry> = Object.fromEntries(
   CAPITALS.map((c) => [c.capitalName.toLowerCase(), c])

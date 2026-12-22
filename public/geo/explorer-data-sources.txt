@@ -1,0 +1,7 @@
+Country boundaries and map-unit label anchors: Natural Earth public domain data, 1:50m admin_0 countries and map units, with UK constituent boundaries and selected small territory supplementation from admin_0 map units (50m/10m). Boundaries are generalized for country-level educational use; not street or legal boundary precision.
+https://www.naturalearthdata.com/
+https://github.com/nvkelso/natural-earth-vector
+Geographic names and capital city locations: GeoNames cities500 (Creative Commons Attribution 4.0) and Natural Earth populated places where needed. Data matched to the existing capital game by country code and city name/alternate name. King Edward Point and Fakaofo (Fale) were matched to GeoNames separately. Country and city reference points are approximate.
+https://www.geonames.org/
+https://download.geonames.org/export/dump/
+https://creativecommons.org/licenses/by/4.0/

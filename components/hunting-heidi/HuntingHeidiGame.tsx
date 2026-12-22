@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Country } from "@/lib/countries";
+import { getHuntingFlagImageUrl, huntingFlagAlt } from "@/lib/huntingCountries";
 import { getHeidiGiveUpReveal, getHeidiLine, getHeidiWelcome } from "@/lib/heidiMessages";
 import { distanceToHeatBg, distanceToHeatColor } from "@/lib/geo";
 import { getSortedGuesses, useHuntingHeidiStore } from "@/stores/huntingHeidiStore";
@@ -86,7 +87,7 @@ export default function HuntingHeidiGame() {
     <div className="space-y-8">
       <section className="rounded-brand border-2 border-explorer-blue/40 bg-gradient-to-b from-cyan-50 to-white p-4 shadow-brand md:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl text-ui-charcoal md:text-3xl">1. Pick a country</h2>
+          <h2 className="font-display text-2xl text-ui-charcoal md:text-3xl">1. Where is Heidi hiding?</h2>
           <p className="rounded-full bg-explorer-blue px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">
             Kid mode
           </p>
@@ -96,7 +97,7 @@ export default function HuntingHeidiGame() {
           <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-ui-charcoal/80 shadow-sm">Watch</span>
           <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-ui-charcoal/80 shadow-sm">Try again</span>
         </div>
-        <p className="mb-4 text-sm text-ui-charcoal/70">Do one step at a time. You can always press play again.</p>
+        <p className="mb-4 text-sm text-ui-charcoal/70">Spin the globe, tap a country and guess. You can also search by name.</p>
 
         <div className="space-y-5">
           <HeidiMascot
@@ -112,6 +113,15 @@ export default function HuntingHeidiGame() {
             </p>
           )}
 
+          <div className="space-y-2">
+            <HeidiWorldView guesses={guesses} foundCountry={won || answerRevealed ? target : null} onPick={onPick} roundLocked={roundLocked} />
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-700">
+              <span className="rounded-full bg-blue-100 px-3 py-1.5">❄️ Cold / far</span>
+              <span className="rounded-full bg-yellow-100 px-3 py-1.5">☀️ Warmer</span>
+              <span className="rounded-full bg-orange-100 px-3 py-1.5">🔥 Close</span>
+              <span className="rounded-full bg-green-100 px-3 py-1.5">✓ Found!</span>
+            </div>
+          </div>
           <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
             <div className="w-full md:min-w-0 md:flex-1">
               <CountrySearch
@@ -144,11 +154,6 @@ export default function HuntingHeidiGame() {
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-2xl text-ui-charcoal md:text-3xl">2. Look at the globe</h2>
-        <HeidiWorldView guesses={guesses} foundCountry={won || answerRevealed ? target : null} />
-      </section>
-
       <AnimatePresence>
         {won && (
           <motion.div
@@ -159,8 +164,8 @@ export default function HuntingHeidiGame() {
             <div className="mx-auto flex max-w-md flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded border border-ui-gray bg-white shadow-sm">
                 <Image
-                  src={`https://flagcdn.com/w80/${target.code}.png`}
-                  alt={`Flag of ${target.name}`}
+                  src={getHuntingFlagImageUrl(target.code)}
+                  alt={huntingFlagAlt(target)}
                   fill
                   className="object-cover"
                   sizes="64px"
@@ -188,8 +193,8 @@ export default function HuntingHeidiGame() {
             <div className="mx-auto flex max-w-md flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded border border-ui-gray bg-white shadow-sm">
                 <Image
-                  src={`https://flagcdn.com/w80/${target.code}.png`}
-                  alt={`Flag of ${target.name}`}
+                  src={getHuntingFlagImageUrl(target.code)}
+                  alt={huntingFlagAlt(target)}
                   fill
                   className="object-cover"
                   sizes="64px"
@@ -207,7 +212,7 @@ export default function HuntingHeidiGame() {
       </AnimatePresence>
 
       <section>
-        <h2 className="font-display text-2xl text-ui-charcoal md:text-3xl">3. Your guess list</h2>
+        <h2 className="font-display text-2xl text-ui-charcoal md:text-3xl">2. Your guess list</h2>
         <p className="mt-1 text-base text-ui-charcoal/70">
           Closest to Heidi at the top - colors go from frosty blue (far) through yellow and orange to deep red
           (close).
@@ -227,8 +232,8 @@ export default function HuntingHeidiGame() {
               >
                 <div className="relative h-10 w-14 shrink-0 overflow-hidden rounded border border-ui-gray bg-white">
                   <Image
-                    src={`https://flagcdn.com/w80/${g.country.code}.png`}
-                    alt={`Flag of ${g.country.name}`}
+                    src={getHuntingFlagImageUrl(g.country.code)}
+                    alt={huntingFlagAlt(g.country)}
                     fill
                     className="object-cover"
                     sizes="56px"

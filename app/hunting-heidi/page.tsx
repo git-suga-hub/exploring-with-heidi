@@ -32,15 +32,14 @@ export default function HuntingHeidiPage() {
     <main className="container py-8 md:py-10">
       <h1 className="font-display text-3xl text-ui-charcoal md:text-4xl">Hunting Heidi Geography Game for Kids</h1>
       <p className="mt-2 max-w-3xl text-gray-700">
-        Heidi is hiding somewhere in the world and any country counts. Search above the globe, then use your guess list
-        below the globe to get warmer and colder.
+        Heidi is hiding somewhere in the world! Spin the globe and tap a country to guess, or search by name. Warmer colours bring you closer to her hiding place.
       </p>
       <p className="mt-3 max-w-3xl text-gray-700">
         This game builds geography skills by helping children compare distances between countries, spot world regions,
         and talk through map clues as a team.
       </p>
       <p className="mt-3 inline-flex rounded-brand bg-ui-cream px-4 py-2 text-sm text-ui-charcoal/80">
-        Best flow for tablets: search first, explore second, review guesses third.
+        Spin, zoom, tap a country, then follow the warmer and colder clues.
       </p>
 
       <div className="mt-8 md:mt-10">

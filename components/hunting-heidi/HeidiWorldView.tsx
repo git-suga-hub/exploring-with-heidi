@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -7,7 +7,7 @@ import HeidiFlatMap from "@/components/hunting-heidi/HeidiFlatMap";
 import type { HeidiGuess } from "@/stores/huntingHeidiStore";
 import type { Country } from "@/lib/countries";
 
-const HeidiGlobe = dynamic(() => import("@/components/hunting-heidi/HeidiGlobe"), {
+const HeidiGlobe = dynamic(() => import("@/components/hunting-heidi/ExplorerGlobe"), {
   ssr: false,
   loading: () => (
     <div
@@ -28,10 +28,14 @@ type Props = {
   initialLabelMode?: LabelMode;
   lockLabelMode?: boolean;
   foundCountry?: Country | null;
+  onPick?: (country: Country) => void;
+  roundLocked?: boolean;
+  cityPoints?: { code: string; name: string; lat: number; lng: number }[];
+  foundCity?: { code: string; name: string; lat: number; lng: number } | null;
 };
 
 const DIFFICULTY_OPTIONS: { value: LabelMode; label: string; hint: string }[] = [
-  { value: "easy", label: "Easy", hint: "Country names always visible" },
+  { value: "easy", label: "Easy", hint: "Country names visible; zoom to see smaller countries" },
   { value: "medium", label: "Medium", hint: "Names appear when you zoom in" },
   { value: "hard", label: "Hard", hint: "No country names shown" },
 ];
@@ -41,6 +45,10 @@ export default function HeidiWorldView({
   initialLabelMode = "easy",
   lockLabelMode = false,
   foundCountry = null,
+  onPick,
+  roundLocked = false,
+  cityPoints,
+  foundCity = null,
 }: Props) {
   const [mode, setMode] = useState<ViewMode>("globe");
   const [labelMode, setLabelMode] = useState<LabelMode>(initialLabelMode);
@@ -103,32 +111,35 @@ export default function HeidiWorldView({
         {mode === "globe" ? (
           <HeidiGlobe
             guesses={guesses}
-            embedded
-            showFooter={false}
             labelMode={labelMode}
             foundCountry={foundCountry}
+            onPick={onPick}
+            roundLocked={roundLocked}
+            cityPoints={cityPoints}
+            foundCity={foundCity}
           />
         ) : (
-          <HeidiFlatMap guesses={guesses} labelMode={labelMode} foundCountry={foundCountry} />
+          <HeidiFlatMap guesses={guesses} labelMode={labelMode} foundCountry={foundCountry} cityPoints={cityPoints} foundCity={foundCity} />
         )}
       </div>
 
       <p className="border-t border-explorer-blue/20 px-3 py-2 text-center text-[11px] leading-snug text-explorer-deep/80">
         {mode === "globe" ? (
           <>
-            Drag to rotate - scroll to zoom - hover a country to see its name.
+            Drag to spin · pinch or use + / − to zoom{onPick ? " · tap a country to choose." : " · watch your guesses light up."}
             {labelMode === "hard" && " No labels shown - test your knowledge!"}
-            {labelMode === "easy" && " Country names shown on all countries."}
+            {labelMode === "easy" && " Country names are visible; zoom in for smaller countries."}
           </>
         ) : (
           <>
             Drag to pan - scroll to zoom - double-click to reset.
-            {labelMode === "easy" && " Country names always visible."}
+            {labelMode === "easy" && " Country names visible; zoom to see smaller countries."}
             {labelMode === "medium" && " Country names appear when you zoom in."}
             {labelMode === "hard" && " No country names - expert mode!"}
           </>
         )}
       </p>
+      <p className="px-3 pb-2 text-center text-[10px] text-explorer-deep/70">Map: <a className="underline" href="https://www.naturalearthdata.com/">Natural Earth</a> · City and microstate locations: <a className="underline" href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0)</p>
     </div>
   );
 }

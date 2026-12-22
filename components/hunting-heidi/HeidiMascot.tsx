@@ -1,4 +1,5 @@
 "use client";
+import { getHuntingFlagImageUrl } from "@/lib/huntingCountries";
 
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -77,7 +78,7 @@ export default function HeidiMascot({ message, heat, celebrate, winFlagCode }: P
               transition={{ repeat: Infinity, duration: 1.35, ease: "easeInOut" }}
             >
               <Image
-                src={`https://flagcdn.com/w160/${winFlagCode}.png`}
+                src={getHuntingFlagImageUrl(winFlagCode, 160)}
                 alt=""
                 fill
                 className="object-cover"

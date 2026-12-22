@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { geoEquirectangular, geoPath } from "d3-geo";
 import { NEUTRAL_POLYGON_CAP, distanceToHeatPolygonCap } from "@/lib/geo";
-import { getFeatureIso2 } from "@/lib/globeGeo";
-import { COUNTRIES_BY_CODE, type Country } from "@/lib/countries";
+import { getFeatureIso2, getHuntLabels, getHuntMapPosition } from "@/lib/globeGeo";
+import type { Country } from "@/lib/countries";
+import { HUNT_COUNTRIES_BY_CODE as COUNTRIES_BY_CODE, getHuntingFlagImageUrl as getFlagImageUrl } from "@/lib/huntingCountries";
 import type { HeidiGuess } from "@/stores/huntingHeidiStore";
 import type { LabelMode } from "@/components/hunting-heidi/HeidiWorldView";
-import { getFlagImageUrl } from "@/lib/flags";
 
-const GEO_URL = "/geo/ne_50m_admin_0_countries.geojson";
+const GEO_URL = "/geo/explorer-countries.geojson";
 
 /** Zoom thresholds per difficulty (medium uses zoom-gated labels). */
 const LABEL_ZOOM_START_MEDIUM = 3.1;
@@ -28,6 +28,8 @@ type Props = {
   guesses: HeidiGuess[];
   labelMode: LabelMode;
   foundCountry?: Country | null;
+  cityPoints?: {code:string;name:string;lat:number;lng:number}[];
+  foundCity?: {code:string;name:string;lat:number;lng:number} | null;
 };
 
 type MapPath = {
@@ -73,7 +75,7 @@ function continentColor(code: string | null, name: string): string {
   }
 }
 
-export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null }: Props) {
+export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null, cityPoints, foundCity = null }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [geo, setGeo] = useState<FeatureCollection | null>(null);
@@ -117,7 +119,7 @@ export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null }
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [geo]);
 
   const guessByCode = useMemo(() => {
     const m = new Map<string, number>();
@@ -156,38 +158,33 @@ export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null }
       const code = getFeatureIso2(f);
       const rawName = (f.properties as { NAME?: string })?.NAME ?? "";
       const dist = code ? guessByCode.get(code) : undefined;
-      const fill = dist === undefined ? continentColor(code, rawName) : distanceToHeatPolygonCap(dist);
+      const fill = foundCountry?.code===code ? "#44b970" : dist === undefined ? continentColor(code, rawName) : distanceToHeatPolygonCap(dist);
       const key = code ? `${code}-${i}` : `poly-${i}`;
 
       pathsOut.push({ key, d, fill });
 
-      const c = path.centroid(f);
-      if (!Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue;
-
-      if (!rawName) continue;
-
-      labelsOut.push({
-        key: `${key}-label`,
-        x: c[0],
-        y: c[1],
-        name: truncateName(rawName),
+      getHuntLabels(f).forEach((label, j) => {
+        const c = projection([label.lng, label.lat]);
+        if (!c || !c.every(Number.isFinite)) return;
+        labelsOut.push({ key: `${key}-label-${j}`, x: c[0], y: c[1], name: truncateName(label.name) });
       });
     }
 
     return { paths: pathsOut, labels: labelsOut };
-  }, [dims.w, dims.h, polygonsData, guessByCode]);
+  }, [dims.w, dims.h, polygonsData, guessByCode, foundCountry]);
 
   const foundMarker = useMemo(() => {
     if (!foundCountry || !polygonsData.length || !dims.w || !dims.h) return null;
     const projection = geoEquirectangular().fitSize([dims.w, dims.h], { type: "Sphere" });
-    const coords = projection([foundCountry.lng, foundCountry.lat]);
+    const marker = foundCity ?? getHuntMapPosition(foundCountry, polygonsData, true);
+    const coords = projection([marker.lng, marker.lat]);
     if (!coords || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1])) return null;
     return { x: coords[0], y: coords[1] };
-  }, [dims.h, dims.w, foundCountry, polygonsData.length]);
+  }, [dims.h, dims.w, foundCountry, foundCity, polygonsData]);
 
   const latestFocusTarget = useMemo(() => {
-    if (guesses.length > 0) return guesses[guesses.length - 1].country;
-    return foundCountry ?? null;
+    if (foundCountry) return foundCountry;
+    return guesses.length > 0 ? guesses[guesses.length - 1].country : null;
   }, [foundCountry, guesses]);
 
   const resetView = useCallback(() => {
@@ -206,15 +203,17 @@ export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null }
       return;
     }
 
-    const focusKey = `${latestFocusTarget.code}-${guesses.length}`;
+    const city = foundCity ?? cityPoints?.at(-1);
+    const focusKey = `${latestFocusTarget.code}-${guesses.length}-${city?.name??""}`;
     if (lastFocusKeyRef.current === focusKey) return;
     lastFocusKeyRef.current = focusKey;
 
     const projection = geoEquirectangular().fitSize([dims.w, dims.h], { type: "Sphere" });
-    const coords = projection([latestFocusTarget.lng, latestFocusTarget.lat]);
+    const pos = city ?? getHuntMapPosition(latestFocusTarget, polygonsData);
+    const coords = projection([pos.lng, pos.lat]);
     if (!coords || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1])) return;
 
-    const targetZoom = 2.25;
+    const targetZoom = latestFocusTarget.code.startsWith("gb-") ? 5 : latestFocusTarget.code === "my" ? 3 : 2.25;
     const cx = dims.w / 2;
     const cy = dims.h / 2;
     setZoom(targetZoom);
@@ -222,7 +221,7 @@ export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null }
       x: targetZoom * (cx - coords[0]),
       y: targetZoom * (cy - coords[1]),
     });
-  }, [dims.h, dims.w, guesses.length, latestFocusTarget, polygonsData.length]);
+  }, [dims.h, dims.w, guesses.length, latestFocusTarget, polygonsData, cityPoints, foundCity]);
 
   const onWheel = (e: React.WheelEvent<SVGSVGElement>) => {
     e.preventDefault();
@@ -304,7 +303,7 @@ export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null }
       <svg
         ref={svgRef}
         role="img"
-        aria-label="World map. Drag to pan and scroll to zoom; zoom in to read country names."
+        aria-label={labelMode==="hard" ? "World map. Drag to pan and scroll to zoom. Country names hidden." : "World map. Drag to pan and scroll to zoom; zoom in to read country names."}
         width={w}
         height={h}
         className="block cursor-grab touch-none select-none active:cursor-grabbing"
@@ -358,6 +357,11 @@ export default function HeidiFlatMap({ guesses, labelMode, foundCountry = null }
             </g>
           )}
 
+          {cityPoints?.map(city=>{
+            const projection=geoEquirectangular().fitSize([w,h],{type:"Sphere"});
+            const coords=projection([city.lng,city.lat]);
+            return coords?<circle key={city.code+"-"+city.name} cx={coords[0]} cy={coords[1]} r={3/Math.max(1,zoom)} fill="white" stroke="#123d64" strokeWidth={1/Math.max(1,zoom)} />:null;
+          })}
           {foundMarker && foundCountry && (
             <g pointerEvents="none">
               <line

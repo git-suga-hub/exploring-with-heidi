@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Country } from "@/lib/countries";
 import { randomCountry } from "@/lib/countries";
+import { HUNT_COUNTRIES } from "@/lib/huntingCountries";
 import { haversineKm } from "@/lib/geo";
 
 export type HeidiGuess = {
@@ -27,7 +28,7 @@ type HuntingHeidiState = {
 };
 
 function pickTarget(): Country {
-  return randomCountry();
+  return randomCountry(HUNT_COUNTRIES);
 }
 
 function distanceToTarget(guess: Country, target: Country): number {

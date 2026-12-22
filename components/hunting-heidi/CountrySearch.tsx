@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import cn from "classnames";
-import { COUNTRIES, type Country } from "@/lib/countries";
+import type { Country } from "@/lib/countries";
+import { HUNT_COUNTRIES as COUNTRIES } from "@/lib/huntingCountries";
 
 type Props = {
   disabled: boolean;

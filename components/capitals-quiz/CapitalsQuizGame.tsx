@@ -1,11 +1,16 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import cn from "classnames";
 import HeidiWorldView from "@/components/hunting-heidi/HeidiWorldView";
 import HeidiMascot from "@/components/hunting-heidi/HeidiMascot";
 import { CAPITALS, findCapitalByName, getCapitalClue, getCapitalWinFact } from "@/lib/capitals";
-import { COUNTRIES_BY_CODE } from "@/lib/countries";
+import { HUNT_COUNTRIES_BY_CODE } from "@/lib/huntingCountries";
+import type { CapitalEntry } from "@/lib/capitals";
+
+const mapCode = (code: string) => code === "gb" ? "gb-eng" : code;
+const mapCountry = (entry: CapitalEntry) => HUNT_COUNTRIES_BY_CODE[mapCode(entry.countryCode)];
+const cityPoint = (entry: CapitalEntry) => ({code:mapCode(entry.countryCode), name:entry.capitalName, lat:entry.lat, lng:entry.lng});
 import { useCapitalsGameStore } from "@/stores/capitalsGameStore";
 
 export default function CapitalsQuizGame() {
@@ -31,13 +36,17 @@ export default function CapitalsQuizGame() {
     () =>
       guesses
         .map((g) => {
-          const country = COUNTRIES_BY_CODE[g.entry.countryCode];
+          const country = mapCountry(g.entry);
           if (!country) return null;
           return { country, distanceKm: g.distanceKm };
         })
-        .filter(Boolean) as { country: (typeof COUNTRIES_BY_CODE)[string]; distanceKm: number }[],
+        .filter(Boolean) as { country: (typeof HUNT_COUNTRIES_BY_CODE)[string]; distanceKm: number }[],
     [guesses]
   );
+
+  const cityPoints = useMemo(() => guesses.map(g=>cityPoint(g.entry)), [guesses]);
+  const foundCity = useMemo(() => won || answerRevealed ? cityPoint(target) : null,[won,answerRevealed,target]);
+  const foundCountry = won || answerRevealed ? mapCountry(target) ?? null : null;
 
   const sortedGuesses = useMemo(
     () => [...guesses].sort((a, b) => a.distanceKm - b.distanceKm),
@@ -148,7 +157,7 @@ export default function CapitalsQuizGame() {
                   if (e.key === "Escape") setOpenSuggestions(false);
                   if (e.key === "Enter") {
                     const best = filteredCapitals[0];
-                    if (best && input.trim().length > 0) {
+                    if (best && input.trim().length > 0 && !findCapitalByName(input)) {
                       e.preventDefault();
                       setInput(best.capitalName);
                       setOpenSuggestions(false);
@@ -224,7 +233,7 @@ export default function CapitalsQuizGame() {
             </div>
           </form>
 
-          <p className="text-base text-ui-charcoal/65">Hard mode rule: no country names on map or globe.</p>
+          <p className="text-base text-ui-charcoal/65">Hard mode: no country names on the map or globe. Each guessed capital lights up at its city location.</p>
           <p className="text-base text-ui-charcoal/65">Clues asked this round: {cluesUsed}</p>
           {answerRevealed && !won && (
             <div className="rounded-brand border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -236,7 +245,7 @@ export default function CapitalsQuizGame() {
 
       <section className="space-y-3">
         <h2 className="font-display text-2xl text-ui-charcoal md:text-3xl">2. Look at the globe</h2>
-        <HeidiWorldView guesses={worldGuesses} initialLabelMode="hard" lockLabelMode />
+        <HeidiWorldView guesses={worldGuesses} initialLabelMode="hard" lockLabelMode foundCountry={foundCountry} foundCity={foundCity} cityPoints={cityPoints} roundLocked={won || answerRevealed} />
       </section>
 
       <section>
